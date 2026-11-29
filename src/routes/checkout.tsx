@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { createOrder } from "@/lib/orders.functions";
 import { listAtendentes } from "@/lib/atendentes.functions";
 import { validateCupon } from "@/lib/coupons.functions";
+import { signAtendenteFotosFn } from "@/lib/image-urls.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -745,11 +746,17 @@ function AtendenteAvatar({ path, nome }: { path?: string | null; nome: string })
       setUrl("");
       return;
     }
-    supabase.storage
-      .from("atendentes-v1-private")
-      .createSignedUrl(path, 3600)
-      .then(({ data }) => {
-        if (alive && data?.signedUrl) setUrl(data.signedUrl);
+    signAtendenteFotosFn({ data: { paths: [path] } })
+      .then((r) => r[path] ?? "")
+      .catch(() => "")
+      .then(async (u) => {
+        if (u) return u;
+        // equipe vê também fotos de atendentes inativos
+        const { data } = await supabase.storage.from("atendentes-v1-private").createSignedUrl(path, 3600);
+        return data?.signedUrl ?? "";
+      })
+      .then((u) => {
+        if (alive && u) setUrl(u);
       });
     return () => {
       alive = false;

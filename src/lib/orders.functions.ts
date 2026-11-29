@@ -277,7 +277,8 @@ export const listUserOrders = createServerFn({ method: "GET" })
             .maybeSingle();
           
           if (imgData?.storage_path) {
-            const { data: signed } = await supabase.storage
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data: signed } = await supabaseAdmin.storage
               .from("product-images")
               .createSignedUrl(imgData.storage_path, 3600);
             imagemUrl = signed?.signedUrl;
